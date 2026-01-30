@@ -165,10 +165,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, userData: SignUpData) => {
     try {
-      // Sign up the user with Supabase Auth
+      // Sign up with Supabase Auth; trigger creates public.users row (id, email, name from metadata).
+      // Passwords stay in auth.users only — never stored in public.users.
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: { full_name: userData.name },
+        },
       })
 
       if (authError) {
@@ -176,29 +180,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (authData.user) {
-        // Insert user data into the users table
-        // Note: Password is stored here because the schema requires it, but authentication
-        // is handled by Supabase Auth. Consider making the password field nullable or
-        // removing it from the users table in the future for better security.
-        const { error: dbError } = await supabase.from('users').insert({
-          id: authData.user.id,
-          email,
-          password, // Required by schema, but Supabase Auth handles actual authentication
-          phone: userData.phone,
-          name: userData.name,
-          state: userData.state,
-          gstin: userData.gstin || null,
-          business_type: userData.business_type || null,
-          turnover: userData.turnover || null,
-        })
+        // Trigger already created public.users with id, email, name. Optionally update extra profile fields (RLS allows own row).
+        await supabase
+          .from('users')
+          .update({
+            phone: userData.phone,
+            state: userData.state,
+            gstin: userData.gstin || null,
+            business_type: userData.business_type || null,
+            turnover: userData.turnover ?? null,
+          })
+          .eq('id', authData.user.id)
 
-        if (dbError) {
-          // If user creation in DB fails, we should clean up the auth user
-          // For now, just return the error
-          return { error: dbError }
-        }
-
-        // Fetch user profile after successful signup
         const profile = await fetchUserProfile(authData.user.id)
         setUserProfile(profile)
       }

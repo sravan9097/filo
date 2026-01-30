@@ -5,6 +5,7 @@ interface ProtectedRouteProps {
   children: React.ReactNode
 }
 
+// Redirect to login if no session (per Supabase Auth: frontend uses anon key + session)
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { user, loading } = useAuth()
 

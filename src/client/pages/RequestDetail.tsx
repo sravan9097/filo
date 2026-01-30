@@ -194,8 +194,9 @@ export function RequestDetail() {
   }
 
   const sendMessageToBackend = async (conversationId: string, message: string): Promise<string | null> => {
+    const apiBase = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
     try {
-      const response = await fetch('https://filo-99yo.onrender.com/chat', {
+      const response = await fetch(`${apiBase}/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
